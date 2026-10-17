@@ -605,7 +605,7 @@ export const purchaseAccount = async (req, res) => {
         const userId = await resolveAppUserId(req);
         const { listingId } = req.params;
         const { amount } = req.body || {};
-        const origin = req.headers.origin || "http://localhost:5173";
+        const origin = req.headers.origin || process.env.FRONTEND_URL || "http://localhost:5173";
 
         const listing = await prisma.listing.findUnique({
             where: { id: listingId },
@@ -791,7 +791,7 @@ export const createPlanCheckout = async (req, res) => {
     try {
         const userId = await resolveAppUserId(req);
         const { planName } = req.body;
-        const origin = req.headers.origin || "http://localhost:5173";
+        const origin = req.headers.origin || process.env.FRONTEND_URL || "http://localhost:5173";
 
         const prices = {
             Growth: 2499,

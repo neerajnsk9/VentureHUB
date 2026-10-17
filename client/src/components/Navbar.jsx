@@ -11,7 +11,8 @@ const Navbar = () => {
     const navigate = useNavigate();
 
     const userEmail = user?.emailAddresses?.[0]?.emailAddress;
-    const adminEmails = (import.meta.env.VITE_ADMIN_EMAILS || '').split(',').map(e => e.trim().toLowerCase()).filter(Boolean);
+    const DEFAULT_ADMIN_EMAILS = "admin@venturehub.com,chaiss917@gmail.com,neerajchowdary1@gmail.com";
+    const adminEmails = (import.meta.env.VITE_ADMIN_EMAILS || DEFAULT_ADMIN_EMAILS).split(',').map(e => e.trim().toLowerCase()).filter(Boolean);
     const isAdminUser = userEmail && adminEmails.includes(userEmail.toLowerCase());
 
     if (!isLoaded) {

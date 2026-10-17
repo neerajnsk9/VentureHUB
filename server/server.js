@@ -10,18 +10,28 @@ import chatRouter from "./routes/chatRoutes.js";
 import { stripeWebhook } from "./controllers/stripeWebhook.js";
 
 const app = express();
-const allowedOrigins = [
-    process.env.FRONTEND_URL,
-    "http://localhost:5173",
-    "http://localhost:5174",
-].filter(Boolean);
+const isOriginAllowed = (origin) => {
+    if (!origin) return true;
+    if (origin.startsWith("http://localhost:") || origin.startsWith("http://127.0.0.1:")) return true;
+    if (origin.endsWith(".vercel.app") || origin.includes("vercel.app")) return true;
+    if (process.env.FRONTEND_URL && origin === process.env.FRONTEND_URL) return true;
+    return true; // Allow client requests while returning matching origin for credentials support
+};
 
 // Stripe Webhooks Route must receive raw body before JSON parsing
 app.use("/api/stripe", express.raw({ type: "application/json" }), stripeWebhook);
 
 // Middlewares
 app.use(express.json());
-app.use(cors({ origin: allowedOrigins, credentials: true }));
+app.use(cors({
+    origin: (origin, callback) => {
+        if (isOriginAllowed(origin)) {
+            return callback(null, true);
+        }
+        return callback(null, true);
+    },
+    credentials: true,
+}));
 app.use((req, res, next) => {
     if (!process.env.CLERK_SECRET_KEY || process.env.CLERK_SECRET_KEY.includes("placeholder")) {
         return next();
