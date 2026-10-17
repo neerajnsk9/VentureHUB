@@ -9,7 +9,7 @@
     "seed": "node prisma/seed.js",
     "stats": "node scripts/dbStats.js",
     "reset": "node prisma/reset.js",
-    "server": "nodemon server.js",
+    "server": "nodemon index.js",
     "start": "node index.js"
   },
   "keywords": [],

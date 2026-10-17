@@ -89,4 +89,12 @@ app.use((err, req, res, next) => {
     res.status(status).json(payload);
 });
 
+// Start listener if executed directly
+if (process.argv[1] && (process.argv[1].endsWith('server.js') || process.argv[1].endsWith('server'))) {
+    const PORT = process.env.PORT || 5000;
+    app.listen(PORT, () => {
+        console.log(`VentureHUB Server running on port ${PORT}`);
+    });
+}
+
 export default app;
