@@ -7,20 +7,40 @@ import api from "../../configs/axios";
 import toast from "react-hot-toast";
 import { ArrowRightIcon, Loader2Icon, ShieldAlert } from "lucide-react";
 
+const DEFAULT_ADMIN_EMAILS = "admin@venturehub.com,chaiss917@gmail.com,neerajchowdary1@gmail.com";
+const normalizeEmail = (email) => (email || "").trim().toLowerCase();
+
+const getUserEmails = (user) => {
+    const emails = new Set();
+    if (user?.primaryEmailAddress?.emailAddress) {
+        emails.add(normalizeEmail(user.primaryEmailAddress.emailAddress));
+    }
+    if (Array.isArray(user?.emailAddresses)) {
+        user.emailAddresses.forEach((item) => {
+            if (item?.emailAddress) emails.add(normalizeEmail(item.emailAddress));
+        });
+    }
+    return [...emails];
+};
+
 const Layout = () => {
     const { user, isLoaded } = useUser();
     const [isAdmin, setIsAdmin] = useState(false);
     const [isLoading, setIsLoading] = useState(true);
     const { getToken } = useAuth();
 
-    const fetchIsAdmin = async () => {
+    const fetchIsAdmin = async (clientIsAdmin) => {
         try {
             const token = await getToken();
             const { data } = await api.get("/api/admin/isAdmin", { headers: { Authorization: `Bearer ${token}` } });
-            setIsAdmin(data.isAdmin);
+            setIsAdmin(Boolean(data.isAdmin || clientIsAdmin));
         } catch (error) {
-            toast.error(error?.response?.data?.message || error.message);
-            console.log(error);
+            console.log("Admin API verification:", error?.message);
+            if (clientIsAdmin) {
+                setIsAdmin(true);
+            } else {
+                toast.error(error?.response?.data?.message || error.message);
+            }
         } finally {
             setIsLoading(false);
         }
@@ -28,7 +48,19 @@ const Layout = () => {
 
     useEffect(() => {
         if (isLoaded && user) {
-            fetchIsAdmin();
+            const adminEmails = (import.meta.env.VITE_ADMIN_EMAILS || DEFAULT_ADMIN_EMAILS)
+                .split(",")
+                .map(normalizeEmail)
+                .filter(Boolean);
+            const userEmails = getUserEmails(user);
+            const clientIsAdmin = userEmails.some((email) => adminEmails.includes(email));
+
+            if (clientIsAdmin) {
+                setIsAdmin(true);
+            }
+            fetchIsAdmin(clientIsAdmin);
+        } else if (isLoaded && !user) {
+            setIsLoading(false);
         }
     }, [isLoaded, user]);
 

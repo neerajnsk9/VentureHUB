@@ -24,16 +24,37 @@ const getUserEmails = (user) => {
 // Controller for checking if user is admin
 export const isAdmin = async (req, res) => {
     try {
-        const { userId } = getAuth(req);
+        const { userId, sessionClaims } = getAuth(req);
         if (!userId) return res.json({ isAdmin: false });
 
-        const user = await clerkClient.users.getUser(userId);
-        const adminEmails = (process.env.ADMIN_EMAILS || "").split(",").map(normalizeEmail).filter(Boolean);
-        const userEmails = getUserEmails(user);
+        const DEFAULT_ADMIN_EMAILS = "admin@venturehub.com,chaiss917@gmail.com,neerajchowdary1@gmail.com";
+        const adminEmails = (process.env.ADMIN_EMAILS || DEFAULT_ADMIN_EMAILS)
+            .split(",")
+            .map(normalizeEmail)
+            .filter(Boolean);
+
+        // 1. Direct session claims check
+        const tokenEmail = normalizeEmail(sessionClaims?.email || sessionClaims?.primary_email);
+        if (tokenEmail && adminEmails.includes(tokenEmail)) {
+            return res.json({ isAdmin: true });
+        }
+
+        // 2. Query Clerk or fallback to database user
+        let userEmails = [];
+        try {
+            const user = await clerkClient.users.getUser(userId);
+            userEmails = getUserEmails(user);
+        } catch (clerkErr) {
+            console.warn("Clerk getUser API fetch error in isAdmin, checking local DB:", clerkErr.message);
+            const dbUser = await prisma.user.findUnique({ where: { id: userId } });
+            if (dbUser?.email) {
+                userEmails.push(normalizeEmail(dbUser.email));
+            }
+        }
 
         return res.json({ isAdmin: userEmails.some((email) => adminEmails.includes(email)) });
     } catch (error) {
-        console.log(error);
+        console.log("isAdmin error:", error);
         res.status(400).json({ message: error.code || error.message });
     }
 };

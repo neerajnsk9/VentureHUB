@@ -76,7 +76,8 @@ const App = () => {
             dispatch(getAllUserListing({ getToken }));
 
             // Auto-redirect admin users to /admin
-            const adminEmails = (import.meta.env.VITE_ADMIN_EMAILS || '').split(',').map(normalizeEmail).filter(Boolean);
+            const DEFAULT_ADMIN_EMAILS = "admin@venturehub.com,chaiss917@gmail.com,neerajchowdary1@gmail.com";
+            const adminEmails = (import.meta.env.VITE_ADMIN_EMAILS || DEFAULT_ADMIN_EMAILS).split(',').map(normalizeEmail).filter(Boolean);
             const userEmails = getUserEmails(user);
             if (userEmails.some((email) => adminEmails.includes(email)) && !pathname.startsWith('/admin')) {
                 navigate('/admin', { replace: true });
